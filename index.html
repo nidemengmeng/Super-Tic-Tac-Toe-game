@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080f32"><title>流光井字棋</title>
+<style>
+:root{--cyan:#24e8ff;--pink:#f052d5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:#f5f7ff}
+body{min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#123b5a 0,transparent 34%),radial-gradient(ellipse at 90% 10%,#401747 0,transparent 30%),linear-gradient(155deg,#101a42,#070d2b 70%);display:flex;justify-content:center;padding:18px 12px 30px}
+.app{width:min(100%,680px)}
+.topboard{height:180px;position:absolute;inset:0 0 auto;pointer-events:none;opacity:.2;overflow:hidden}
+.topboard:before{content:"";position:absolute;left:16%;right:16%;top:-75px;height:250px;background:linear-gradient(90deg,transparent 33%,#78d9f2 33.3%,transparent 33.8%,transparent 66%,#78d9f2 66.3%,transparent 66.8%),linear-gradient(0deg,transparent 33%,#78d9f2 33.3%,transparent 33.8%,transparent 66%,#78d9f2 66.3%,transparent 66.8%)}
+h1{font-size:clamp(30px,7vw,42px);font-weight:500;letter-spacing:2px;margin:45px 0 22px;position:relative}
+.panel{position:relative;border:1px solid #26345f;border-radius:25px;background:linear-gradient(145deg,rgba(21,35,82,.96),rgba(11,19,54,.97));box-shadow:0 20px 60px #0005;padding:clamp(15px,3.5vw,26px)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.name{font-size:clamp(20px,5vw,27px);font-weight:700}
+.difficulty{color:#f58de6;border:1px solid #b94caa;border-radius:99px;padding:4px 12px;font-size:14px;white-space:nowrap;background:#51205a55}
+.status{margin:5px 0 18px;font-size:17px;min-height:26px;color:#e9edff}
+.board{width:100%;aspect-ratio:1/1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:9px;padding:10px;border:1px solid #52769c;border-radius:28px;background:linear-gradient(145deg,#253d65aa,#111c48aa);box-shadow:inset 0 0 22px #5ceaff12}
+.big{min-width:0;min-height:0;border:1px solid #55739a;border-radius:18px;background:linear-gradient(145deg,#20365f,#17274f);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;padding:5px;position:relative;overflow:hidden}
+.big.active{outline:2px solid #62eaff;box-shadow:0 0 20px #28dffb88,inset 0 0 20px #28dffb25;filter:brightness(1.16)}
+.big.won{background:linear-gradient(145deg,#29466e,#182a58);box-shadow:inset 0 0 24px #35eaff35}
+.cell{border:1px solid #40547788;border-radius:7px;background:linear-gradient(145deg,#24395f,#1b2c51);display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;padding:0;color:white;cursor:pointer;touch-action:manipulation}
+.cell:disabled{cursor:default}.cell:not(:disabled):active{background:#36517a}
+.mark{font-weight:400;line-height:1;display:block}.cell .mark{font-size:clamp(19px,5.7vw,36px)}
+.big.won .mark{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(65px,18vw,116px);background:#10204788;border-radius:inherit;pointer-events:none}
+.x{color:var(--cyan);text-shadow:0 0 5px #28eaff,0 0 13px #19dfff,0 0 28px #00cfff}
+.o{color:var(--pink);text-shadow:0 0 5px #ff55d9,0 0 14px #e83bc8,0 0 28px #ef36d0}
+.actions{display:flex;gap:10px;margin-top:24px}
+.restart{width:100%;border:0;border-radius:999px;padding:15px 18px;font-size:22px;font-weight:600;color:#091333;background:linear-gradient(100deg,#24e6ed,#8cb8ff 52%,#f26bd5);box-shadow:0 5px 20px #30d8ee25;cursor:pointer}
+.restart:active{transform:scale(.99)}
+.legend{display:flex;justify-content:center;gap:24px;color:#aebcdd;font-size:13px;margin-top:15px}
+.legend span{display:flex;align-items:center;gap:7px}.dot{font-size:20px}
+@media(max-width:390px){body{padding:12px 9px 24px}.panel{padding:13px}.board{gap:6px;padding:7px}.big{gap:3px;padding:3px;border-radius:13px}.cell{border-radius:5px}.status{margin-bottom:13px}.restart{font-size:20px}}
+</style></head>
+<body><div class="topboard"></div><main class="app">
+<h1>流光井字棋</h1><section class="panel">
+<div class="head"><div class="name">超级流光井字棋</div><div class="difficulty">AI · 困难</div></div>
+<div class="status" id="status" aria-live="polite">你先手 · 选择任意小棋盘落子</div>
+<div class="board" id="board" aria-label="终极井字棋棋盘">
+  <div class="big"></div><div class="big"></div><div class="big"></div>
+  <div class="big"></div><div class="big"></div><div class="big"></div>
+  <div class="big"></div><div class="big"></div><div class="big"></div>
+</div>
+<div class="actions"><button class="restart" id="restart">再来一局</button></div>
+<div class="legend"><span><b class="dot x">×</b> 你</span><span><b class="dot o">○</b> AI</span></div>
+</section></main>
+<script>
+(function(){
+'use strict';
+const boardEl=document.getElementById('board');
+const statusEl=document.getElementById('status');
+const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let cells,won,active,gameOver,thinking;
+const winner=a=>{for(const line of lines){const [x,y,z]=line;if(a[x]&&a[x]===a[y]&&a[x]===a[z])return a[x]}return null};
+const full=a=>a.every(Boolean);
+function playable(b){return !won[b]&&!full(cells[b])}
+function init(){
+ cells=Array.from({length:9},()=>Array(9).fill(null));
+ won=Array(9).fill(null);active=null;gameOver=false;thinking=false;
+ statusEl.textContent='你先手 · 选择任意小棋盘落子';render();
+}
+function render(){
+ const boards=boardEl.children;
+ for(let b=0;b<9;b++){
+  const big=boards[b];big.className='big'+((playable(b)&&(active===null||active===b))?' active':'')+(won[b]?' won':'');
+  big.innerHTML='';
+  for(let c=0;c<9;c++){
+   const btn=document.createElement('button');btn.type='button';btn.className='cell';
+   btn.setAttribute('aria-label','第'+(b+1)+'个小棋盘第'+(c+1)+'格');
+   const v=cells[b][c];
+   if(v){const mark=document.createElement('span');mark.className='mark '+(v==='X'?'x':'o');mark.textContent=v==='X'?'×':'○';btn.appendChild(mark)}
+   btn.disabled=gameOver||thinking||!!won[b]||!!v||(active!==null&&active!==b);
+   btn.addEventListener('click',()=>humanMove(b,c));big.appendChild(btn);
+  }
+  if(won[b]&&won[b]!=='D'){
+   const mark=document.createElement('span');mark.className='mark '+(won[b]==='X'?'x':'o');mark.textContent=won[b]==='X'?'×':'○';big.appendChild(mark);
+  }
+ }
+}
+function makeMove(b,c,player){
+ cells[b][c]=player;
+ const localWinner=winner(cells[b]);
+ if(localWinner)won[b]=localWinner;else if(full(cells[b]))won[b]='D';
+ active=playable(c)?c:null;
+ const meta=won.map(v=>v==='D'?null:v);
+ const overall=winner(meta);
+ if(overall){gameOver=true;return overall}
+ if(won.every(Boolean)){gameOver=true;return 'D'}
+ return null;
+}
+function humanMove(b,c){
+ if(gameOver||thinking||!playable(b)||cells[b][c]||(active!==null&&active!==b))return;
+ const result=makeMove(b,c,'X');
+ if(result){finish(result);return}
+ thinking=true;render();statusEl.textContent='AI 正在思考…';
+ window.setTimeout(aiMove,350);
+}
+function finish(result){
+ gameOver=true;thinking=false;render();
+ statusEl.textContent=result==='X'?'你赢了':result==='O'?'AI 赢了，再挑战一次？':'平局！势均力敌。';
+}
+function getMoves(){
+ const list=[];
+ for(let b=0;b<9;b++)if(playable(b)&&(active===null||active===b))
+  for(let c=0;c<9;c++)if(!cells[b][c])list.push([b,c]);
+ return list;
+}
+function twoInLine(a,p){
+ return lines.some(([x,y,z])=>(a[x]===p&&a[y]===p&&!a[z])||(a[x]===p&&a[z]===p&&!a[y])||(a[y]===p&&a[z]===p&&!a[x]));
+}
+function chooseMove(moves){
+ // Take a meta-board win or prevent the player's immediate meta-board win.
+ for(const [b,c] of moves){const a=won.map(v=>v==='D'?null:v);a[b]='O';if(winner(a)==='O')return [b,c]}
+ for(const [b,c] of moves){const a=won.map(v=>v==='D'?null:v);a[b]='X';if(winner(a)==='X')return [b,c]}
+ let best=-1e9,choice=moves[0];
+ for(const [b,c] of moves){
+  let score=Math.random()*0.2;
+  const local=cells[b].slice();local[c]='O';
+  if(winner(local)==='O')score+=100;
+  if(twoInLine(local,'O'))score+=14;
+  if(twoInLine(local,'X'))score+=9;
+  if(c===4)score+=3;else if([0,2,6,8].includes(c))score+=1;
+  if(b===4)score+=2;
+  // Sending the opponent to a closed board grants a free choice.
+  if(!playable(c))score+=8;
+  else{
+   const target=cells[c].slice();
+   if(!target[c])target[c]='X';
+   if(winner(target)==='X')score-=24;
+   if(twoInLine(target,'X'))score-=5;
+  }
+  if(score>best){best=score;choice=[b,c]}
+ }
+ return choice;
+}
+function aiMove(){
+ if(gameOver)return;
+ const moves=getMoves();
+ if(!moves.length){finish('D');return}
+ const [b,c]=chooseMove(moves);
+ const result=makeMove(b,c,'O');
+ thinking=false;
+ if(result){finish(result);return}
+ render();
+ statusEl.textContent=active===null?'轮到你 · 任意未结束棋盘均可落子':'轮到你 · 请在发光的小棋盘中落子';
+}
+document.getElementById('restart').addEventListener('click',init);
+init();
+})();
+</script></body></html>
